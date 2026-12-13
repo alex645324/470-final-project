@@ -1,0 +1,16 @@
+int x;
+x = 7;
+{
+    x = x + 1;
+    bool x;
+    x = true;
+    print x;
+    {
+        int x;
+        print x;
+        x = 4;
+        print x;
+    }
+    print x;
+}
+print x;

@@ -1,0 +1,1 @@
+Semantic error on line 1: operator '==' needs matching types, got bool and int

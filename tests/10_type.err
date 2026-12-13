@@ -1,0 +1,1 @@
+Semantic error on line 2: operator '+' needs int and int, got int and bool

@@ -1,0 +1,17 @@
+// Add 1 through 5 and report whether the total exceeds 10.
+int n;
+int total;
+bool big;
+n = 1;
+total = 0;
+while (n < 6) {
+    total = total + n;
+    n = n + 1;
+}
+print total;
+big = 10 < total;
+if (big) {
+    print 1;
+} else {
+    print 0;
+}

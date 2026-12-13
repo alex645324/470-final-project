@@ -1,0 +1,15 @@
+if (false) {
+    print 100;
+} else {
+    print 200;
+}
+if (true) {
+    print 300;
+}
+if (false) {
+    print 400;
+}
+while (false) {
+    print 500;
+}
+print 600;

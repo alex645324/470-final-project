@@ -1,0 +1,10 @@
+int i;
+bool ready;
+print ready;
+while (i < 2) {
+    int local;
+    local = local + 1;
+    print local;
+    i = i + 1;
+}
+print i;
