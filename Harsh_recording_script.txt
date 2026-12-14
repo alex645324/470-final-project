@@ -1,0 +1,189 @@
+TINY COMPILER — RECORDING SCRIPT (HARSH'S PART = FIRST HALF)
+============================================================
+
+How to use this:
+- I do the FIRST HALF. Alieel does the second half.
+- My half = the front end: the scanner, the parser, and the semantic analyzer
+  (slides 1 through 3), plus a live demo of those three catching bad programs.
+- Alieel's half = the back end: the code generator, the virtual machine, the tests,
+  and the successful run (slides 4 through 8).
+- [brackets] are stage directions / what to do on screen — don't read them out loud.
+- Time markers are rough targets so the two of us land in the 12–15 min window.
+- Say it in my own words if I want — the point is I understand it, not that I read it.
+
+The clean story of my half: text comes in -> I chop it into tokens -> I build it into a
+tree -> I check the tree actually makes sense. Three steps, each one handing off to the next.
+
+
+------------------------------------------------------------
+[0:00] OPENING  — I start us off   [SLIDE 1: title / overview]
+------------------------------------------------------------
+
+[Title slide up.]
+
+Hey, I'm Harsh and this is Alieel, and we're team Tiny Compilers. Our project is a small
+compiler we built called Tiny. It takes a little programming language we made and turns it
+into instructions that a machine we also built can actually run.
+
+The language is simple on purpose. It has two kinds of values — whole numbers, which we
+call int, and true/false values, which we call bool. You can make variables, do math,
+compare things, print, and you get if-statements and while-loops.
+
+The compiler does its job in five steps, in order: the scanner, the parser, the semantic
+analyzer, the code generator, and finally the virtual machine that runs it.
+
+Alieel and I split that evenly, right down the middle of the pipeline. I built the front
+half — the scanner, the parser, and the semantic analyzer. That's the part that reads your
+program and makes sure it actually makes sense. Alieel built the back half — the code
+generator, the virtual machine, and the test suite — the part that turns it into
+instructions and runs it.
+
+So I'll take the first three stages and show them catching mistakes, then I'll hand off to
+Alieel for the back half. Let me start at the very beginning — the scanner.
+
+
+------------------------------------------------------------
+[0:50] STAGE 1 — THE SCANNER   [SLIDE 2: scanning]
+------------------------------------------------------------
+
+When you hand the compiler a program, it's really just a big block of text. The computer
+doesn't know where one word ends and the next begins. The scanner's whole job is to chop
+that text up into the small pieces that actually mean something. We call those pieces tokens.
+
+So a piece of text like "int n ;" becomes three tokens: the keyword int, the name n, and
+the semicolon. The scanner knows the keywords — int, bool, if, else, while, print — it
+knows names you make up for variables, it knows numbers, and it knows all the symbols like
+plus, minus, the comparison signs, and the braces.
+
+It also quietly throws away the stuff that doesn't matter, like spaces and comments, so the
+next step doesn't have to deal with them.
+
+And if it hits a character that isn't part of the language at all — like a stray hash sign —
+it stops right there and tells you it's a lexical error, with the line number.
+
+The reason this matters is it turns raw text into clean, labeled pieces, so the next step —
+which is also mine, the parser — can work with those pieces instead of plain characters.
+
+
+------------------------------------------------------------
+[2:10] STAGE 2 — THE PARSER   [SLIDE 2 or 3: parsing / the tree]
+------------------------------------------------------------
+
+Okay so now I've got a flat list of tokens, but a program isn't really flat — it has
+structure. An if-statement has a condition and a body. "a plus b times c" has an order to
+it. The parser's job is to take that flat list of tokens and build it into a tree that shows
+how everything fits together. We call it the syntax tree, or the AST.
+
+The way I wrote it, the parser basically reads the tokens left to right following the
+grammar rules of the language — like, "a statement is either a declaration, or an
+assignment, or an if, or a while, or a print" — and it figures out which one it's looking at
+and builds that piece of the tree. It handles the nesting too, so a while-loop with stuff
+inside it becomes a branch with the body hanging off it.
+
+It also takes care of math order for you. So in "1 plus 2 times 3," it knows the times
+happens first, and it builds the tree so the multiply is deeper down and gets done first.
+
+And if the tokens don't follow the grammar — say you forget a semicolon, or you open a
+brace and never close it — that's a syntax error, and the parser stops and tells you.
+
+The reason this step matters is the tree is way easier to work with than a flat list. Every
+step after this — mine and Alieel's — walks this tree instead of the raw text. It's the
+backbone of the whole thing.
+
+
+------------------------------------------------------------
+[3:50] STAGE 3 — THE SEMANTIC ANALYZER   [SLIDE 3: types / scope]
+------------------------------------------------------------
+
+So after the parser builds the tree, that tree is grammatically correct — but that doesn't
+mean the program actually makes sense. That's my third stage, the semantic analyzer. Think
+of it as the step that checks the meaning and the rules.
+
+It does a few things. First, it makes sure every variable is actually declared before you
+use it — you can't just use some name out of nowhere. Second, it checks the types line up.
+So if you try to add a number and a true/false value together, that's nonsense, and it
+catches it. Comparisons have to compare the right things, and the condition inside an if or
+a while has to actually be a true/false value, not a number.
+
+The other thing it does is give every variable a numbered slot — basically a labeled box in
+memory. First variable is slot 0, next is slot 1, and so on. That matters because later,
+when Alieel's machine runs the program, it doesn't care about the name "total" — it just
+goes to that variable's slot. So this is the step where names turn into slots, and that's
+exactly what sets up the back half of the pipeline.
+
+And if any rule breaks, it stops and prints a semantic error with the line number.
+
+The reason this step is important is it catches the mistakes that aren't spelling or grammar
+— they're logic. It's the difference between "you wrote this wrong" and "this doesn't mean
+anything." Once it passes, we know the program is safe to hand to the code generator.
+
+
+------------------------------------------------------------
+[5:20] LIVE DEMO — my three stages catching problems
+------------------------------------------------------------
+
+[Share screen. Terminal open, inside the project folder.]
+
+So those are my three stages. Let me actually show them working — first on a good program,
+then I'll break it three different ways, once for each of my stages.
+
+Here's a real little program. [Open tests/01_proposal.tiny.] It adds up the numbers 1
+through 5, prints the total, then prints 1 or 0 depending on whether the total beats 10.
+
+First, my scanner. [Run:]
+    python3 tiny.py tests/01_proposal.tiny --tokens
+[Point at the list.] That's every token my scanner pulled out — the line number, the kind
+of token, and the actual text. Raw text turned into clean labeled pieces.
+
+Now my parser — same program, but show the tree:
+    python3 tiny.py tests/01_proposal.tiny --ast
+[Point.] That's the syntax tree my parser built. You can see the structure — the while-loop
+with its body nested underneath, the if-statement, all of it. That tree is what everything
+else runs on.
+
+Now let me break it, once per stage, to show the error checking.
+
+Scanner error — a character that isn't part of the language:
+    python3 tiny.py tests/08_lexical.tiny
+[Point.] "Lexical error, invalid character." My scanner stopped the second it hit a stray
+hash sign, and told me the line.
+
+Parser error — the grammar is wrong:
+    python3 tiny.py tests/09_syntax.tiny
+[Point.] "Syntax error." The tokens are all valid, but they don't fit the grammar, so my
+parser rejects it.
+
+Semantic error — this one looks fine but makes no sense. [Open tests/10_type.tiny — it says
+x = 1 + true.] Grammatically perfect, the parser's happy with it — but you can't add a
+number and a true/false value:
+    python3 tiny.py tests/10_type.tiny
+[Point.] "operator plus needs int and int, got int and bool." That's my semantic analyzer
+catching a logic mistake, not a spelling one. Exactly like I said.
+
+So that's my half — the front end reads the program, structures it, and makes sure it's
+valid, and it catches all three kinds of mistakes along the way. Now I'll hand it over to
+Alieel, who takes that valid tree, turns it into instructions, and actually runs it.
+
+[>>> HAND OFF to Alieel — second half: code generator, virtual machine, running the valid
+program for its output, and the full test suite. <<<]
+
+
+------------------------------------------------------------
+QUICK CHEAT-SHEET (if I blank out)
+------------------------------------------------------------
+My three stages, one line each:
+  SCANNER  = chops the text into tokens (words/symbols); drops spaces & comments; catches bad characters (lexical error).
+  PARSER   = builds the tokens into a syntax tree (AST); handles nesting + math order; catches grammar mistakes (syntax error).
+  SEMANTIC = checks meaning: declared-before-use + types match + conditions are bool; gives each variable a numbered slot; catches logic mistakes (semantic error).
+
+The one-line story: text -> tokens -> tree -> checked tree, then hand to Alieel.
+
+Demo commands (all on the SAME good program, plus three broken ones):
+  python3 tiny.py tests/01_proposal.tiny --tokens   -> scanner's tokens
+  python3 tiny.py tests/01_proposal.tiny --ast      -> parser's tree
+  python3 tiny.py tests/08_lexical.tiny             -> scanner error (stray #)
+  python3 tiny.py tests/09_syntax.tiny              -> parser error (bad grammar)
+  python3 tiny.py tests/10_type.tiny                -> semantic error (1 + true)
+
+Why a tree? Easier to work with than a flat list; every later stage walks it.
+Why slots? The machine uses a number for each variable, not its name — this step sets that up.
